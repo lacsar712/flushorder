@@ -19,8 +19,12 @@ func (f *Flusher) Flush() error {
 }
 func (f *Flusher) Close() error { f.closed = true; return nil }
 
-// Finish closes then flushes (wrong order).
+// Finish flushes then closes. Flushing must happen while the Flusher is
+// still open; closing first would make Flush short-circuit with
+// io.ErrClosedPipe and leave the buffer unflushed.
 func Finish(f *Flusher) error {
-	_ = f.Close()
-	return f.Flush()
+	if err := f.Flush(); err != nil {
+		return err
+	}
+	return f.Close()
 }
