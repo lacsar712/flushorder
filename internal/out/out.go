@@ -19,8 +19,11 @@ func (f *Flusher) Flush() error {
 }
 func (f *Flusher) Close() error { f.closed = true; return nil }
 
-// Finish closes then flushes (wrong order).
+// Finish flushes then closes.
 func Finish(f *Flusher) error {
-	_ = f.Close()
-	return f.Flush()
+	if err := f.Flush(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
